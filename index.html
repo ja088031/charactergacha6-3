@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>6年3組ガチャ</title>
+  <style>
+    :root { --bg:#0b1020; --card:#131a33; --text:#e9ecff; --muted:#aab0d6; --line:#2a3363; }
+    body{ margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #2b3a9f55, transparent), var(--bg);
+      color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+    .wrap{ width:min(1060px, 100%); }
+    h1{ margin:0 0 10px; font-size:28px; letter-spacing:.02em; }
+    .sub{ margin:0 0 14px; color:var(--muted); font-size:14px; }
+    .panel{ background: color-mix(in srgb, var(--card) 92%, black 8%); border:1px solid var(--line);
+      border-radius:18px; padding:18px; box-shadow: 0 14px 40px #0006; }
+    .row{ display:flex; gap:16px; flex-wrap:wrap; }
+    .left{ flex: 1 1 520px; }
+    .right{ flex: 1 1 360px; }
+    .box{ margin-top:12px; background:#0f1630; border:1px solid var(--line); border-radius:16px; padding:12px; }
+
+    .controls{ display:grid; gap:10px; }
+    .grid2{ display:grid; gap:10px; grid-template-columns: 1fr 1fr; }
+    .grid3{ display:grid; gap:10px; grid-template-columns: 1fr 1fr 1fr; }
+
+    .badge{ display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:800;
+      background:#2a3363; color:#dbe0ff; }
+    label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+    select, input{
+      width:100%; background:#0b1020; color:var(--text); border:1px solid var(--line);
+      border-radius:12px; padding:10px 12px; font-size:14px;
+    }
+    button{ appearance:none; border:0; cursor:pointer; border-radius:14px; padding:12px 16px;
+      font-weight:900; font-size:15px; background: linear-gradient(135deg, #5b7cff, #9b5bff);
+      color:white; width:100%; box-shadow: 0 10px 24px #0006; }
+    button.secondary{
+      background: linear-gradient(135deg, #23306a, #1a234d);
+      border:1px solid var(--line);
+      box-shadow:none;
+    }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+
+    video{ width:100%; border-radius:14px; display:none; background:black; border:1px solid var(--line); }
+
+    .tiny{ color:var(--muted); font-size:12px; line-height:1.6; }
+    .list{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono", monospace;
+      font-size:12px; white-space:pre-wrap; background:#0b1020; border:1px dashed var(--line);
+      border-radius:14px; padding:10px; overflow:auto; max-height:260px; }
+
+    .results{ display:none; margin-top:10px; }
+    .resultsHeader{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .resultsGrid{
+      margin-top:10px;
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap:10px;
+    }
+    .card{
+      border:1px solid var(--line);
+      background:#0b1020;
+      border-radius:14px;
+      padding:10px;
+      display:grid;
+      gap:6px;
+      justify-items:center;
+      text-align:center;
+    }
+    .card img{
+      width:100%;
+      max-width:130px;
+      height:auto;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#0f1630;
+    }
+    .name{ font-size:13px; font-weight:900; }
+    .rarity{ font-size:12px; color:var(--muted); }
+    .owned{ font-size:11px; font-weight:900; padding:4px 8px; border-radius:999px; border:1px solid var(--line); }
+    .owned.yes{ background:#18351f; }
+    .owned.no{ background:#3a1a1a; }
+
+    .collection{
+      display:grid; gap:10px;
+    }
+    .collectionHeader{
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .collectionGrid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap:10px;
+    }
+    .mini{
+      display:grid; gap:6px; padding:10px; border:1px solid var(--line); border-radius:14px; background:#0b1020;
+    }
+    .miniTop{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .miniName{ font-weight:900; font-size:13px; }
+    .mini img{ width:100%; max-width:160px; border-radius:12px; border:1px solid var(--line); background:#0f1630; }
+/* 未所持のとき画像を隠して“？”表示にする */
+.lockedImg {
+  position: relative;
+}
+.lockedImg img {
+  visibility: hidden; /* 画像だけ非表示 */
+}
+.lockedImg::after{
+  content:"？";
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  font-size:48px;
+  font-weight:900;
+  color:#aab0d6;
+  background:rgba(15,22,48,0.85);
+  border-radius:12px;
+}
+/* 結果のNEW/ダブり表示 */
+.tag {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.tag.new { background:#18351f; }
+.tag.dup { background:#3a1a1a; }
+/* タイトル画像 */
+.titleImageWrap {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.titleImage {
+  max-width: 50%;
+  height: auto;
+}
+/* 表示名（必要なら修正）まわりを非表示 */
+#studentAlias {
+  display: none;
+}
+
+/* ラベル（表示名の文字）も消す */
+label[for="studentAlias"],
+label:has(+ #studentAlias) {
+  display: none;
+}
+/* 「児童を選択（結果はこのPCに保存されます）」の label を非表示 */
+label {
+  display: none;
+}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="titleImageWrap">
+  <img src="img/title.png" alt="6年3組ガチャ" class="titleImage">
+</div>
+    <p class="sub" style="display:none;">先生PCでスクリーンに映して運用：児童を選ぶ → 1回 or 10連 → 演出動画 → 結果＆コレクション更新</p>
+
+    <div class="panel">
+      <div class="row">
+        <div class="left">
+          <div class="box controls">
+            <div class="grid2">
+              <div>
+                <label>児童を選択（結果はこのPCに保存されます）</label>
+                <select id="studentSelect"></select>
+              </div>
+              <div>
+                <label>表示名（必要なら修正）</label>
+                <input id="studentAlias" placeholder="例）1番 たろう / 班名 など" />
+              </div>
+            </div>
+
+            <div class="grid2">
+              <button id="draw1Btn">ガチャを引く（1回）</button>
+              <button id="draw10Btn">10連ガチャ</button>
+            </div>
+<div class="grid2">
+  <button class="secondary" id="fullscreenBtn">全画面にする</button>
+  <button class="secondary" id="exitFullscreenBtn">全画面をやめる</button>
+</div>
+
+            <video id="soraVideo" controls playsinline></video>
+
+            <div class="tiny" style="display:none;">
+              ※ iPad/iPhone等は自動再生制限があるので、演出動画は <b>無音mp4</b> が安定です。<br/>
+              ※ この保存は「このPCのこのブラウザ」に残ります（別PCだと別データ）。
+            </div>
+          </div>
+
+
+
+          <div class="box collection">
+            <div class="collectionHeader">
+              <span class="badge">所持/未所持コレクション</span>
+              <span class="tiny" id="ownedCount"></span>
+            </div>
+            <div id="collectionGrid" class="collectionGrid"></div>
+
+            <div class="grid3">
+              <button class="secondary" id="resetStudentBtn">この児童のデータをリセット</button>
+              <button class="secondary" id="resetAllBtn">全員のデータをリセット</button>
+              <button class="secondary" id="exportBtn">データを書き出し（コピー用）</button>
+            </div>
+            <div id="exportBox" class="list" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="right">
+          <div id="results" class="box results">
+            <div class="resultsHeader">
+              <span class="badge" id="resultsBadge">結果</span>
+              <span class="tiny" id="resultsNote"></span>
+            </div>
+            <div id="resultsGrid" class="resultsGrid"></div>
+          </div>
+          <div class="box" style="display:none;">
+            <div class="badge">先生が編集する場所（設定）</div>
+            <p class="tiny">
+              1) 演出動画：<b>Soraで作ったmp4</b>のパス/URLを設定<br/>
+              2) キャラクター：<b>名前・画像・レア度・確率</b>を配列で設定<br/>
+              3) 児童名：<b>STUDENTS</b> をクラスに合わせて変更（番号でもOK）
+            </p>
+            <div class="list" id="configPreview"></div>
+          </div>
+
+          <div class="box" style="display:none;">
+            <div class="badge">Google Sites埋め込み（前提）</div>
+            <p class="tiny">
+              Google SitesはHTMLを直接貼れないので、<b>このガチャをWebに公開（URL化）</b>して、そのURLを「埋め込み（URL）」で表示します。<br/>
+              ※ DriveのHTMLは動きにくいことがあるので、GitHub Pages等が安定です。
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // =========================
+  // ✅ 先生が編集するところ
+  // =========================
+
+  // 1) Soraで作った演出動画（mp4）のパス or URL
+  // 同じフォルダに sora.mp4 を置くならこれでOK
+  const SORA_VIDEO_SRC = "sora.mp4";
+
+  // 2) 排出キャラクター一覧
+  // weight は「相対確率」です（合計100じゃなくてOK。大きいほど出やすい）
+  // img は画像パス or URL（png/webp推奨）
+ const CHARACTERS = [
+  { id:"01", name:"1番",  img:"img/01.png", rarity:"SSR", weight:1 },
+  { id:"02", name:"2番",  img:"img/02.png", rarity:"SSR", weight:1 },
+  { id:"03", name:"3番",  img:"img/03.png", rarity:"SSR", weight:1 },
+  { id:"04", name:"4番",  img:"img/04.png", rarity:"SSR", weight:1 },
+  { id:"05", name:"5番",  img:"img/05.png", rarity:"SSR", weight:1 },
+  { id:"06", name:"6番",  img:"img/06.png", rarity:"SSR", weight:1 },
+  { id:"07", name:"7番",  img:"img/07.png", rarity:"SSR", weight:1 },
+  { id:"08", name:"8番",  img:"img/08.png", rarity:"SSR", weight:1 },
+  { id:"09", name:"9番",  img:"img/09.png", rarity:"SSR", weight:1 },
+
+  { id:"10", name:"10番", img:"img/10.png", rarity:"SSR", weight:1 },
+  { id:"11", name:"11番", img:"img/11.png", rarity:"SSR", weight:1 },
+  { id:"12", name:"12番", img:"img/12.png", rarity:"SSR", weight:1 },
+  { id:"13", name:"13番", img:"img/13.png", rarity:"SSR", weight:1 },
+  { id:"14", name:"14番", img:"img/14.png", rarity:"SSR", weight:1 },
+  { id:"15", name:"15番", img:"img/15.png", rarity:"SSR", weight:1 },
+  { id:"16", name:"16番", img:"img/16.png", rarity:"SSR", weight:1 },
+  { id:"17", name:"17番", img:"img/17.png", rarity:"SSR", weight:1 },
+  { id:"18", name:"18番", img:"img/18.png", rarity:"SSR", weight:1 },
+
+  { id:"19", name:"19番", img:"img/19.png", rarity:"SSR", weight:1 },
+  { id:"20", name:"20番", img:"img/20.png", rarity:"SSR", weight:1 },
+  { id:"21", name:"21番", img:"img/21.png", rarity:"SSR", weight:1 },
+  { id:"22", name:"22番", img:"img/22.png", rarity:"SSR", weight:1 },
+  { id:"23", name:"23番", img:"img/23.png", rarity:"SSR", weight:1 },
+  { id:"24", name:"24番", img:"img/24.png", rarity:"SSR", weight:1 },
+  { id:"25", name:"25番", img:"img/25.png", rarity:"SSR", weight:1 },
+  { id:"26", name:"26番", img:"img/26.png", rarity:"SSR", weight:1 },
+  { id:"27", name:"27番", img:"img/27.png", rarity:"SSR", weight:1 }
+];
+
+  // 3) 児童リスト（番号だけでもOK。ここを27人分に）
+  const STUDENTS = [
+    "1番", "2番", "3番", "4番", "5番",
+    "6番", "7番", "8番", "9番", "10番",
+    "11番","12番","13番","14番","15番",
+    "16番","17番","18番","19番","20番",
+    "21番","22番","23番","24番","25番",
+    "26番","27番"
+  ];
+
+  // =========================
+  // ここから下は基本触らない
+  // =========================
+
+  const $ = (id) => document.getElementById(id);
+
+  const studentSelect = $("studentSelect");
+  const studentAlias  = $("studentAlias");
+  const draw1Btn = $("draw1Btn");
+  const draw10Btn = $("draw10Btn");
+  const resetStudentBtn = $("resetStudentBtn");
+  const resetAllBtn = $("resetAllBtn");
+  const exportBtn = $("exportBtn");
+  const exportBox = $("exportBox");
+  const fullscreenBtn = $("fullscreenBtn");
+  const exitFullscreenBtn = $("exitFullscreenBtn");
+
+  const video = $("soraVideo");
+  const results = $("results");
+  const resultsBadge = $("resultsBadge");
+  const resultsNote = $("resultsNote");
+  const resultsGrid = $("resultsGrid");
+
+  const ownedCount = $("ownedCount");
+  const collectionGrid = $("collectionGrid");
+  const configPreview = $("configPreview");
+
+  // --- 保存キー（このPCのブラウザ内に保存）
+  const STORAGE_KEY = "k63_gacha_v1";
+
+  function loadAllData() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch { return {}; }
+  }
+  function saveAllData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function getStudentKey() {
+    // STUDENTS の値をキーに（aliasは表示用）
+    return studentSelect.value;
+  }
+
+  function getStudentData(allData, studentKey) {
+    const base = { alias: "", owned: {} };
+    return allData[studentKey] ? { ...base, ...allData[studentKey] } : base;
+  }
+
+  function setStudentData(allData, studentKey, studentData) {
+    allData[studentKey] = studentData;
+    saveAllData(allData);
+  }
+
+  // --- 抽選
+  function weightedPick(items) {
+    const total = items.reduce((sum, it) => sum + (it.weight ?? 1), 0);
+    let r = Math.random() * total;
+    for (const it of items) {
+      r -= (it.weight ?? 1);
+      if (r <= 0) return it;
+    }
+    return items[items.length - 1];
+  }
+
+  function rarityBadgeText(r) {
+    if (r === "SSR") return "✨ SSR !!!";
+    if (r === "SR")  return "🌟 SR!";
+    if (r === "R")   return "⭐ R!";
+    return "N";
+  }
+
+  async function playVideoOnce() {
+    video.currentTime = 0;
+    video.style.display = "block";
+
+    try { await video.play(); }
+    catch (e) { console.warn("Video play blocked:", e); }
+
+    return new Promise((resolve) => {
+      const onEnd = () => {
+        video.removeEventListener("ended", onEnd);
+        resolve();
+      };
+      video.addEventListener("ended", onEnd);
+    });
+  }
+
+  // --- 表示
+function renderResults(picks, ownedBeforeMap) {
+  resultsGrid.innerHTML = "";
+  results.style.display = "block";
+
+  for (const c of picks) {
+    const wasOwned = !!ownedBeforeMap[c.id]; // 引く前に持ってた？
+
+    const el = document.createElement("div");
+    el.className = "card";
+
+    el.innerHTML = `
+      <div class="badge">${rarityBadgeText(c.rarity)}</div>
+      <img src="${c.img}" alt="">
+      <div class="name">${c.name}</div>
+      <div class="rarity">レア度：${c.rarity}</div>
+      ${wasOwned ? "" : `<div class="tag new">NEW!</div>`}
+    `;
+
+    resultsGrid.appendChild(el);
+  }
+}
+  function renderCollection(ownedMap) {
+  collectionGrid.innerHTML = "";
+  const total = CHARACTERS.length;
+  const ownedNum = CHARACTERS.filter(c => ownedMap[c.id]).length;
+  ownedCount.textContent = `所持：${ownedNum} / ${total}`;
+
+  for (const c of CHARACTERS) {
+    const isOwned = !!ownedMap[c.id];
+
+    const el = document.createElement("div");
+    el.className = "mini";
+
+    // 未所持なら画像枠に lockedImg を付ける
+    const imgWrapClass = isOwned ? "" : "lockedImg";
+
+    el.innerHTML = `
+      <div class="miniTop">
+        <div class="miniName">${c.name}</div>
+        <div class="owned ${isOwned ? "yes" : "no"}">${isOwned ? "所持" : "未所持"}</div>
+      </div>
+      <div class="tiny">レア度：${isOwned ? c.rarity : "???"}</div>
+      <div class="${imgWrapClass}">
+        <img src="${c.img}" alt="">
+      </div>
+    `;
+    collectionGrid.appendChild(el);
+  }
+}
+
+  function refreshUI() {
+    const all = loadAllData();
+    const key = getStudentKey();
+    const st = getStudentData(all, key);
+
+    studentAlias.value = st.alias || "";
+    renderCollection(st.owned || {});
+    // ★ 結果表示をリセット
+  results.style.display = "none";
+  resultsGrid.innerHTML = "";
+  exportBox.style.display = "none";
+  }
+
+  // --- 初期化
+  function init() {
+    // 設定プレビュー表示
+    configPreview.textContent =
+`SORA_VIDEO_SRC = "${SORA_VIDEO_SRC}"
+
+STUDENTS =
+${JSON.stringify(STUDENTS, null, 2)}
+
+CHARACTERS =
+${JSON.stringify(CHARACTERS, null, 2)}
+`;
+
+    // 動画セット
+    video.src = SORA_VIDEO_SRC;
+    video.load();
+
+    // 児童セレクト作成
+    for (const s of STUDENTS) {
+      const opt = document.createElement("option");
+      opt.value = s;
+      opt.textContent = s;
+      studentSelect.appendChild(opt);
+    }
+
+    // 既存データがあれば alias を表示名に反映（選択時に入力欄へ）
+    studentSelect.addEventListener("change", refreshUI);
+
+    // alias保存
+    studentAlias.addEventListener("change", () => {
+      const all = loadAllData();
+      const key = getStudentKey();
+      const st = getStudentData(all, key);
+      st.alias = (studentAlias.value || "").trim();
+      setStudentData(all, key, st);
+    });
+
+    refreshUI();
+  }
+
+  // --- ガチャ処理（n回）
+  async function draw(n) {
+    draw1Btn.disabled = true;
+    draw10Btn.disabled = true;
+
+    const all = loadAllData();
+    const key = getStudentKey();
+    const st = getStudentData(all, key);
+// ★引く前の所持状態をコピー（NEW/ダブり判定用）
+const ownedBefore = { ...(st.owned || {}) };
+
+    const picks = Array.from({length:n}, () => weightedPick(CHARACTERS));
+
+    // 演出（1回だけ）
+    await playVideoOnce();
+
+    // 所持更新
+    for (const c of picks) st.owned[c.id] = true;
+    setStudentData(all, key, st);
+
+    // 表示
+    resultsBadge.textContent = (n === 10) ? "10連結果" : "結果";
+    const aliasText = st.alias ? `（${st.alias}）` : "";
+    resultsNote.textContent = `${key}${aliasText} のコレクションを更新しました`;
+    renderResults(picks, ownedBefore);
+    renderCollection(st.owned);
+
+    draw1Btn.disabled = false;
+    draw10Btn.disabled = false;
+  }
+
+  draw1Btn.addEventListener("click", () => {
+  if (!confirm("本当にガチャを引きますか？")) return;
+  draw(1);
+});
+
+draw10Btn.addEventListener("click", () => {
+  if (!confirm("本当に10連ガチャを引きますか？")) return;
+  draw(10);
+});
+
+  resetStudentBtn.addEventListener("click", () => {
+    const all = loadAllData();
+    const key = getStudentKey();
+    if (!confirm(`「${key}」の所持データをリセットしますか？`)) return;
+    delete all[key];
+    saveAllData(all);
+    refreshUI();
+  });
+
+  resetAllBtn.addEventListener("click", () => {
+    if (!confirm("全員の所持データをリセットしますか？（元に戻せません）")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    refreshUI();
+  });
+
+  exportBtn.addEventListener("click", () => {
+    const all = loadAllData();
+    exportBox.style.display = "block";
+    exportBox.textContent =
+`▼コピーして保管できます（このPC内の保存データ）
+STORAGE_KEY: ${STORAGE_KEY}
+
+DATA:
+${JSON.stringify(all, null, 2)}
+`;
+  });
+function enterFullscreen() {
+  const el = document.documentElement; // ページ全体
+  if (el.requestFullscreen) return el.requestFullscreen();
+  // 古いブラウザ対策（基本不要だけど念のため）
+  if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+}
+
+function exitFullscreen() {
+  if (document.exitFullscreen) return document.exitFullscreen();
+  if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+}
+
+fullscreenBtn?.addEventListener("click", () => {
+  enterFullscreen();
+});
+
+exitFullscreenBtn?.addEventListener("click", () => {
+  exitFullscreen();
+});
+  init();
+</script>
+</body>
+</html>
